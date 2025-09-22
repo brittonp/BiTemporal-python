@@ -1,6 +1,6 @@
 # Project Title: BiTemporal (V1)
 
-A Python app to represent an example bi-temporal data set in a chart..
+A Python app to represent an example bi-temporal data set in a chart.
 
 ## Motivation
 
