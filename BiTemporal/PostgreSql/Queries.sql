@@ -1,7 +1,7 @@
 -- ============================================================
 -- Update department name and valid_from for dept_id = 10
 -- ============================================================
-UPDATE dbo.department
+UPDATE btd.department
 SET
     dept_name = 'New Sales2',
     valid_from = '2025-10-01'
@@ -11,7 +11,7 @@ WHERE
 -- ============================================================
 -- Revert department name for dept_id = 10 to 'Original Sales'
 -- ============================================================
-UPDATE dbo.department
+UPDATE btd.department
 SET
     dept_name = 'Original Sales',
     valid_from = '2020-01-01'
@@ -24,7 +24,7 @@ WHERE
 SELECT
     d.*
 FROM 
-	dbo.department d
+	btd.department d
 WHERE 
 	d.dept_id = 10
 ORDER BY 
@@ -32,7 +32,7 @@ ORDER BY
 
 
 UPDATE	
-	dbo.Employee
+	btd.Employee
 SET
 	job_title = 'Lead Sales Rep',
 	valid_from = '2025-10-01'
@@ -42,7 +42,7 @@ WHERE
 SELECT
     e.*
 FROM 
-	dbo.employee e
+	btd.employee e
 WHERE 
 	e.emp_id = 100
 ORDER BY 

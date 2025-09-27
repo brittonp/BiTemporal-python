@@ -1,17 +1,17 @@
 -- ============================================================
 -- Cleanup
 -- ============================================================
-DROP SCHEMA dbo CASCADE;
+DROP SCHEMA btd CASCADE;
 
 -- ============================================================
--- Create dbo schema 
+-- Create btd schema 
 -- ============================================================
-CREATE SCHEMA dbo;
+CREATE SCHEMA btd;
 
 -- ============================================================
 -- Utility function
 -- ============================================================
-CREATE OR REPLACE FUNCTION dbo.fn_infinity()
+CREATE OR REPLACE FUNCTION btd.fn_infinity()
 RETURNS TIMESTAMP WITH TIME ZONE
 LANGUAGE SQL
 AS $$
@@ -21,7 +21,7 @@ $$;
 -- ============================================================
 -- Department Master Table
 -- ============================================================
-CREATE TABLE dbo.department_master (
+CREATE TABLE btd.department_master (
     dept_id     INT PRIMARY KEY,
     created_ts  TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -29,7 +29,7 @@ CREATE TABLE dbo.department_master (
 -- ============================================================
 -- Department History Table
 -- ============================================================
-CREATE TABLE dbo.department (
+CREATE TABLE btd.department (
     dept_hist_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     dept_id      INT NOT NULL,
     dept_name    VARCHAR(200) NOT NULL,
@@ -40,18 +40,18 @@ CREATE TABLE dbo.department (
     tran_to      TIMESTAMP WITH TIME ZONE NOT NULL,
     CONSTRAINT uq_department_version UNIQUE (dept_id, valid_from, tran_from),
     CONSTRAINT fk_department_master FOREIGN KEY (dept_id) 
-        REFERENCES dbo.department_master(dept_id)
+        REFERENCES btd.department_master(dept_id)
 );
 
 -- ============================================================
 -- Current Department View
 -- ============================================================
-CREATE VIEW dbo.vw_department_current
+CREATE VIEW btd.vw_department_current
 AS
 SELECT 
 	d.*
 FROM 
-	dbo.department d
+	btd.department d
 WHERE 
 	NOW() >= d.valid_from 
 AND 
@@ -64,7 +64,7 @@ AND
 -- ============================================================
 -- Employee History Table
 -- ============================================================
-CREATE TABLE dbo.employee (
+CREATE TABLE btd.employee (
     emp_hist_id  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     emp_id       INT NOT NULL,
     dept_id      INT NOT NULL,
@@ -79,59 +79,59 @@ CREATE TABLE dbo.employee (
     tran_to      TIMESTAMP WITH TIME ZONE NOT NULL,
     CONSTRAINT uq_employee_version UNIQUE (emp_id, valid_from, tran_from),
     CONSTRAINT fk_employee_department FOREIGN KEY (dept_id) 
-        REFERENCES dbo.department_master(dept_id)
+        REFERENCES btd.department_master(dept_id)
 );
 
 
 -- ============================================================
 -- Reset Data Procedure (schema-qualified)
 -- ============================================================
-CREATE OR REPLACE PROCEDURE dbo.reset_data()
+CREATE OR REPLACE PROCEDURE btd.reset_data()
 LANGUAGE plpgsql
 AS $$
 BEGIN
     -- Delete all data
-    DELETE FROM dbo.employee;
-    DELETE FROM dbo.department;
-    DELETE FROM dbo.department_master;
+    DELETE FROM btd.employee;
+    DELETE FROM btd.department;
+    DELETE FROM btd.department_master;
 
     -- Reset identity columns (auto-increment sequences)
-    ALTER SEQUENCE dbo.department_dept_hist_id_seq RESTART WITH 1;
-    ALTER SEQUENCE dbo.employee_emp_hist_id_seq RESTART WITH 1;
+    ALTER SEQUENCE btd.department_dept_hist_id_seq RESTART WITH 1;
+    ALTER SEQUENCE btd.employee_emp_hist_id_seq RESTART WITH 1;
 
     -- Seed department master
-    INSERT INTO dbo.department_master (dept_id)
+    INSERT INTO btd.department_master (dept_id)
     VALUES (10), (20);
 
     -- Seed department history
-    INSERT INTO dbo.department
+    INSERT INTO btd.department
         (dept_id, dept_name, location, valid_from, valid_to, tran_from, tran_to)
     VALUES
-        (10, 'Sales', NULL, '2020-01-01'::timestamptz, dbo.fn_infinity(), '2019-12-01'::timestamptz, '2020-12-01'::timestamptz),
-        (10, 'Sales', NULL, '2020-01-01'::timestamptz, '2021-01-01'::timestamptz, '2020-12-01'::timestamptz, dbo.fn_infinity()),
-        (10, 'Sales & Marketing', NULL, '2021-01-01'::timestamptz, dbo.fn_infinity(), '2020-12-01'::timestamptz, '2021-12-01'::timestamptz),
-        (10, 'Sales & Marketing', NULL, '2021-01-01'::timestamptz, '2022-01-01'::timestamptz, '2021-12-01'::timestamptz, dbo.fn_infinity()),
-        (10, 'Sales & BizDev', NULL, '2022-01-01'::timestamptz, dbo.fn_infinity(), '2021-12-01'::timestamptz, dbo.fn_infinity()),
-        (20, 'Finance', NULL, '2019-01-01'::timestamptz, dbo.fn_infinity(), '2019-01-01'::timestamptz, dbo.fn_infinity());
+        (10, 'Sales', NULL, '2020-01-01'::timestamptz, btd.fn_infinity(), '2019-12-01'::timestamptz, '2020-12-01'::timestamptz),
+        (10, 'Sales', NULL, '2020-01-01'::timestamptz, '2021-01-01'::timestamptz, '2020-12-01'::timestamptz, btd.fn_infinity()),
+        (10, 'Sales & Marketing', NULL, '2021-01-01'::timestamptz, btd.fn_infinity(), '2020-12-01'::timestamptz, '2021-12-01'::timestamptz),
+        (10, 'Sales & Marketing', NULL, '2021-01-01'::timestamptz, '2022-01-01'::timestamptz, '2021-12-01'::timestamptz, btd.fn_infinity()),
+        (10, 'Sales & BizDev', NULL, '2022-01-01'::timestamptz, btd.fn_infinity(), '2021-12-01'::timestamptz, btd.fn_infinity()),
+        (20, 'Finance', NULL, '2019-01-01'::timestamptz, btd.fn_infinity(), '2019-01-01'::timestamptz, btd.fn_infinity());
 
     -- Seed employee history
-    INSERT INTO dbo.employee
+    INSERT INTO btd.employee
         (emp_id, dept_id, first_name, last_name, job_title, hire_date, valid_from, valid_to, tran_from, tran_to)
     VALUES
-        (100, 10, 'Alice', 'Smith', 'Sales Rep', '2017-01-01'::date, '2020-01-01'::timestamptz, dbo.fn_infinity(), '2019-12-01'::timestamptz, '2021-02-01'::timestamptz),
-        (100, 10, 'Alice', 'Smith', 'Sales Rep', '2017-01-01'::date, '2020-01-01'::timestamptz, '2021-01-01'::timestamptz, '2021-02-01'::timestamptz, dbo.fn_infinity()),
-        (100, 10, 'Alice', 'Smith-Jones', 'Sales Rep', '2017-01-01'::date, '2021-01-01'::timestamptz, dbo.fn_infinity(), '2021-02-01'::timestamptz, dbo.fn_infinity()),
-        (101, 20, 'Bob', 'Jones', 'Accountant', '2018-01-01'::date, '2019-03-01'::timestamptz, dbo.fn_infinity(), '2019-12-01'::timestamptz, dbo.fn_infinity());
+        (100, 10, 'Alice', 'Smith', 'Sales Rep', '2017-01-01'::date, '2020-01-01'::timestamptz, btd.fn_infinity(), '2019-12-01'::timestamptz, '2021-02-01'::timestamptz),
+        (100, 10, 'Alice', 'Smith', 'Sales Rep', '2017-01-01'::date, '2020-01-01'::timestamptz, '2021-01-01'::timestamptz, '2021-02-01'::timestamptz, btd.fn_infinity()),
+        (100, 10, 'Alice', 'Smith-Jones', 'Sales Rep', '2017-01-01'::date, '2021-01-01'::timestamptz, btd.fn_infinity(), '2021-02-01'::timestamptz, btd.fn_infinity()),
+        (101, 20, 'Bob', 'Jones', 'Accountant', '2018-01-01'::date, '2019-03-01'::timestamptz, btd.fn_infinity(), '2019-12-01'::timestamptz, btd.fn_infinity());
 END;
 $$;
 
 -- Execute the procedure
-CALL dbo.reset_data();
+CALL btd.reset_data();
 
 -- ============================================================
 -- Department Update Trigger 
 -- ============================================================
-CREATE OR REPLACE FUNCTION dbo.tr_department_update()
+CREATE OR REPLACE FUNCTION btd.tr_department_update()
 RETURNS trigger
 LANGUAGE plpgsql
 AS $$
@@ -159,7 +159,7 @@ BEGIN
 	INTO
 		affect_dept_hist_id
     FROM 
-		dbo.department d
+		btd.department d
     WHERE
 		OLD.dept_hist_id = d.dept_hist_id
 	AND
@@ -169,7 +169,7 @@ BEGIN
 	AND 
 		NEW.valid_from < OLD.valid_to
     AND 
-		OLD.tran_to = dbo.fn_infinity();
+		OLD.tran_to = btd.fn_infinity();
 
     -- 2. Only affect the relevant history row, ignore others
 	IF affect_dept_hist_id IS NULL THEN
@@ -182,7 +182,7 @@ BEGIN
 		AND 
 			NEW.valid_from < OLD.valid_to 
 		THEN
-	        INSERT INTO dbo.department 
+	        INSERT INTO btd.department 
 			(
 	            dept_id, 
 				dept_name, 
@@ -200,12 +200,12 @@ BEGIN
 	            OLD.valid_from,
 	            NEW.valid_from,
 	            now_ts,
-	            dbo.fn_infinity()
+	            btd.fn_infinity()
 	        );
 	    END IF;
 
 	    -- 3.b Insert the new version
-	    INSERT INTO dbo.department 
+	    INSERT INTO btd.department 
 		(
 			dept_id, 
 			dept_name, 
@@ -223,7 +223,7 @@ BEGIN
 	        NEW.valid_from,
 	        NEW.valid_to,
 	        now_ts,
-	        dbo.fn_infinity()
+	        btd.fn_infinity()
 	    );
 	
 	    -- 3.c Close the old version
@@ -239,14 +239,14 @@ END;
 $$;
 
 CREATE TRIGGER tr_department_update
-BEFORE UPDATE ON dbo.department
+BEFORE UPDATE ON btd.department
 FOR EACH ROW
-EXECUTE FUNCTION dbo.tr_department_update();
+EXECUTE FUNCTION btd.tr_department_update();
 
 -- ============================================================
 -- Employee Update Trigger 
 -- ============================================================
-CREATE OR REPLACE FUNCTION dbo.tr_employee_update()
+CREATE OR REPLACE FUNCTION btd.tr_employee_update()
 RETURNS trigger
 LANGUAGE plpgsql
 AS $$
@@ -274,7 +274,7 @@ BEGIN
 	INTO
 		affect_emp_hist_id
     FROM 
-		dbo.employee d
+		btd.employee d
     WHERE
 		OLD.emp_hist_id = d.emp_hist_id
 	AND
@@ -284,7 +284,7 @@ BEGIN
 	AND 
 		NEW.valid_from < OLD.valid_to
     AND 
-		OLD.tran_to = dbo.fn_infinity();
+		OLD.tran_to = btd.fn_infinity();
 
     -- 2. Only affect the relevant history row, ignore others
 	IF affect_emp_hist_id IS NULL THEN
@@ -297,7 +297,7 @@ BEGIN
 		AND 
 			NEW.valid_from < OLD.valid_to 
 		THEN
-	        INSERT INTO dbo.employee 
+	        INSERT INTO btd.employee 
 			(
 	            emp_id, 
 				dept_id,
@@ -323,12 +323,12 @@ BEGIN
 	            OLD.valid_from,
 	            NEW.valid_from,
 	            now_ts,
-	            dbo.fn_infinity()
+	            btd.fn_infinity()
 	        );
 	    END IF;
 
 	    -- 3.b Insert the new version
-	    INSERT INTO dbo.employee 
+	    INSERT INTO btd.employee 
 		(
 			emp_id, 
 			dept_id,
@@ -354,7 +354,7 @@ BEGIN
 	        NEW.valid_from,
 	        NEW.valid_to,
 	        now_ts,
-	        dbo.fn_infinity()
+	        btd.fn_infinity()
 	    );
 	
 	    -- 3.c Close the old version
@@ -374,15 +374,15 @@ END;
 $$;
 
 CREATE TRIGGER tr_employee_update
-BEFORE UPDATE ON dbo.employee
+BEFORE UPDATE ON btd.employee
 FOR EACH ROW
-EXECUTE FUNCTION dbo.tr_employee_update();
+EXECUTE FUNCTION btd.tr_employee_update();
 
 -- Extended functionality 
 -- ============================================================
 -- As-of Employee Function in PostgreSQL
 -- ============================================================
-CREATE OR REPLACE FUNCTION dbo.fn_as_of_employee(
+CREATE OR REPLACE FUNCTION btd.fn_as_of_employee(
     valid_date TIMESTAMP,
     tran_date  TIMESTAMP
 )
@@ -401,7 +401,7 @@ RETURNS TABLE (
     tran_to     TIMESTAMP
 ) AS $$
     SELECT e.*
-    FROM dbo.employee e
+    FROM btd.employee e
     WHERE valid_date >= e.valid_from
       AND valid_date <  e.valid_to
       AND tran_date  >= e.tran_from
@@ -411,7 +411,7 @@ $$ LANGUAGE sql STABLE;
 -- ============================================================
 -- As-of Department Function in PostgreSQL
 -- ============================================================
-CREATE OR REPLACE FUNCTION dbo.fn_as_of_department(
+CREATE OR REPLACE FUNCTION btd.fn_as_of_department(
     valid_date TIMESTAMP,
     tran_date  TIMESTAMP
 )
@@ -426,7 +426,7 @@ RETURNS TABLE (
     tran_to      TIMESTAMP
 ) AS $$
     SELECT d.*
-    FROM dbo.department d
+    FROM btd.department d
     WHERE valid_date >= d.valid_from
       AND valid_date <  d.valid_to
       AND tran_date  >= d.tran_from

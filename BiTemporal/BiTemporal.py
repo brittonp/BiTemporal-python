@@ -42,7 +42,7 @@ DEPT_COLUMNS = ["dept_hist_id","dept_id","dept_name","location","valid_from","va
 EMP_COLUMNS = ["emp_hist_id","emp_id","dept_id", "first_name","last_name","job_title","hire_date","term_date","valid_from","valid_to","tran_from","tran_to"]
 
 class SqlCommands(Enum):    
-    RESET = "CALL dbo.reset_data()" if DB_PRODUCT == DbProduct.POSTGRESQL.value else "EXEC dbo.reset_data"
+    RESET = "CALL btd.reset_data()" if DB_PRODUCT == DbProduct.POSTGRESQL.value else "EXEC btd.reset_data"
     FETCH_DEPT = """
         SELECT
             d.dept_hist_id,
@@ -51,20 +51,20 @@ class SqlCommands(Enum):
             d.location,
             d.valid_from,
             CASE
-                WHEN d.valid_to = dbo.fn_infinity() THEN NULL
+                WHEN d.valid_to = btd.fn_infinity() THEN NULL
                 ELSE d.valid_to
             END AS valid_to,
             d.tran_from,
             CASE
-                WHEN d.tran_to = dbo.fn_infinity() THEN NULL
+                WHEN d.tran_to = btd.fn_infinity() THEN NULL
                 ELSE d.tran_to
             END AS tran_to,
 	        CASE
-		        WHEN d.tran_to = dbo.fn_infinity() THEN 'Current'
+		        WHEN d.tran_to = btd.fn_infinity() THEN 'Current'
 		        ELSE 'Historical'
 	        END record_status
         FROM 
-	        dbo.department d
+	        btd.department d
         WHERE 
 	        d.dept_id = 10
         ORDER BY 
@@ -82,20 +82,20 @@ class SqlCommands(Enum):
             e.term_date,
             e.valid_from,
             CASE
-                WHEN e.valid_to = dbo.fn_infinity() THEN NULL
+                WHEN e.valid_to = btd.fn_infinity() THEN NULL
                 ELSE e.valid_to
             END AS valid_to,
             e.tran_from,
             CASE
-                WHEN e.tran_to = dbo.fn_infinity() THEN NULL
+                WHEN e.tran_to = btd.fn_infinity() THEN NULL
                 ELSE e.tran_to
             END AS tran_to,
 	        CASE
-		        WHEN e.tran_to = dbo.fn_infinity() THEN 'Current'
+		        WHEN e.tran_to = btd.fn_infinity() THEN 'Current'
 		        ELSE 'Historical'
 	        END record_status
         FROM 
-	        dbo.employee e
+	        btd.employee e
         WHERE 
 	        e.dept_id = 10
         ORDER BY 
@@ -103,7 +103,7 @@ class SqlCommands(Enum):
         """
     UPDATE1 = """
         UPDATE	
-            dbo.department
+            btd.department
         SET
 	        dept_name = 'New Sales',
 	        valid_from = '2025-10-01'
@@ -112,7 +112,7 @@ class SqlCommands(Enum):
     """
     UPDATE2 = """
         UPDATE	
-            dbo.Department
+            btd.Department
         SET
 	        dept_name = 'Original Sales',
 	        valid_from = '2020-06-01'
@@ -121,7 +121,7 @@ class SqlCommands(Enum):
     """
     UPDATE3 = """
         UPDATE	
-            dbo.Employee
+            btd.Employee
         SET
 	        job_title = 'Lead Sales Rep',
 	        valid_from = '2025-10-01'

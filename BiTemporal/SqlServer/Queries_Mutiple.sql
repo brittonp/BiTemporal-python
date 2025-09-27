@@ -17,7 +17,7 @@ AS
     SELECT 
 		*
     FROM 
-		dbo.employee
+		btd.employee
     WHERE 
 		@valid_date >= valid_from
 	AND 
@@ -33,7 +33,7 @@ AS
     SELECT 
 		*
     FROM 
-		dbo.department
+		btd.department
     WHERE 
 		@valid_date >= valid_from
 	AND 
@@ -83,9 +83,9 @@ SELECT
     e.hire_date,
     e.term_date
 FROM 
-	dbo.fn_as_of_department(@valid_date, @tran_date) d
+	btd.fn_as_of_department(@valid_date, @tran_date) d
 LEFT JOIN
-	dbo.fn_as_of_employee(@valid_date, @tran_date) e
+	btd.fn_as_of_employee(@valid_date, @tran_date) e
 ON 
 	e.dept_id = d.dept_id
 WHERE 

@@ -2,9 +2,19 @@ USE dept_emp_bitemporal;
 GO
 
 -- ============================================================
+-- Create btd Schema
+-- ============================================================
+IF NOT EXISTS (SELECT 1 FROM sys.schemas WHERE name = 'btd')
+BEGIN
+    EXEC('CREATE SCHEMA btd');
+END
+GO
+
+
+-- ============================================================
 -- Utility function
 -- ============================================================
-CREATE OR ALTER FUNCTION dbo.fn_infinity()
+CREATE OR ALTER FUNCTION btd.fn_infinity()
 RETURNS DATETIME2(7)
 AS
 BEGIN
@@ -15,20 +25,20 @@ GO
 -- ============================================================
 -- Cleanup
 -- ============================================================
-IF OBJECT_ID('dbo.employee', 'U') IS NOT NULL 
-    DROP TABLE dbo.employee;
-IF OBJECT_ID('dbo.department', 'U') IS NOT NULL 
-    DROP TABLE dbo.department;
-IF OBJECT_ID('dbo.department_master', 'U') IS NOT NULL 
-    DROP TABLE dbo.department_master;
-IF OBJECT_ID('dbo.vw_department_current', 'V') IS NOT NULL 
-    DROP VIEW dbo.vw_department_current;
+IF OBJECT_ID('btd.employee', 'U') IS NOT NULL 
+    DROP TABLE btd.employee;
+IF OBJECT_ID('btd.department', 'U') IS NOT NULL 
+    DROP TABLE btd.department;
+IF OBJECT_ID('btd.department_master', 'U') IS NOT NULL 
+    DROP TABLE btd.department_master;
+IF OBJECT_ID('btd.vw_department_current', 'V') IS NOT NULL 
+    DROP VIEW btd.vw_department_current;
 GO
 
 -- ============================================================
 -- Department Master Table
 -- ============================================================
-CREATE TABLE dbo.department_master (
+CREATE TABLE btd.department_master (
     dept_id INT PRIMARY KEY,
     created_ts DATETIME2(7) NOT NULL DEFAULT SYSUTCDATETIME()
 );
@@ -37,7 +47,7 @@ GO
 -- ============================================================
 -- Department History Table
 -- ============================================================
-CREATE TABLE dbo.department (
+CREATE TABLE btd.department (
     dept_hist_id BIGINT IDENTITY PRIMARY KEY,
     dept_id      INT NOT NULL,
     dept_name    NVARCHAR(200) NOT NULL,
@@ -47,14 +57,14 @@ CREATE TABLE dbo.department (
     tran_from    DATETIME2(7) NOT NULL,
     tran_to      DATETIME2(7) NOT NULL,
     CONSTRAINT uq_department_version UNIQUE (dept_id, valid_from, tran_from),
-    CONSTRAINT fk_department_master FOREIGN KEY (dept_id) REFERENCES dbo.department_master(dept_id)
+    CONSTRAINT fk_department_master FOREIGN KEY (dept_id) REFERENCES btd.department_master(dept_id)
 );
 GO
 
 -- ============================================================
 -- Employee History Table
 -- ============================================================
-CREATE TABLE dbo.employee (
+CREATE TABLE btd.employee (
     emp_hist_id  BIGINT IDENTITY PRIMARY KEY,
     emp_id       INT NOT NULL,
     dept_id      INT NOT NULL,
@@ -68,17 +78,17 @@ CREATE TABLE dbo.employee (
     tran_from    DATETIME2(7) NOT NULL,
     tran_to      DATETIME2(7) NOT NULL,
     CONSTRAINT uq_employee_version UNIQUE (emp_id, valid_from, tran_from),
-    CONSTRAINT fk_employee_department FOREIGN KEY (dept_id) REFERENCES dbo.department_master(dept_id)
+    CONSTRAINT fk_employee_department FOREIGN KEY (dept_id) REFERENCES btd.department_master(dept_id)
 );
 GO
 
 -- ============================================================
 -- Current Department View
 -- ============================================================
-CREATE VIEW dbo.vw_department_current
+CREATE VIEW btd.vw_department_current
 AS
 SELECT d.*
-FROM dbo.department d
+FROM btd.department d
 WHERE SYSUTCDATETIME() >= d.valid_from 
   AND SYSUTCDATETIME() < d.valid_to
   AND SYSUTCDATETIME() >= d.tran_from 
@@ -89,9 +99,9 @@ GO
 -- Department Update Trigger
 -- ============================================================
 CREATE OR ALTER TRIGGER 
-	dbo.tr_department_update
+	btd.tr_department_update
 ON 
-	dbo.department
+	btd.department
 INSTEAD OF UPDATE
 AS
 BEGIN
@@ -128,11 +138,11 @@ BEGIN
 	AND 
 		i.valid_from < d.valid_to
     AND 
-		d.tran_to = dbo.fn_infinity()
+		d.tran_to = btd.fn_infinity()
 
     -- Backfill record
     INSERT INTO 
-		dbo.department 
+		btd.department 
 	(
         dept_id, 
 		dept_name, 
@@ -149,7 +159,7 @@ BEGIN
         d.valid_from,
         i.valid_from,
         @now,
-        dbo.fn_infinity()
+        btd.fn_infinity()
     FROM 
 		deleted d
     JOIN 
@@ -163,7 +173,7 @@ BEGIN
 
     -- Close old version
     UPDATE 
-		dbo.Department
+		btd.Department
     SET 
 		tran_to = @now
     WHERE
@@ -171,7 +181,7 @@ BEGIN
 
     -- Insert new version
     INSERT INTO 
-		dbo.department 
+		btd.department 
 	(
         dept_id, 
 		dept_name, 
@@ -188,7 +198,7 @@ BEGIN
         i.valid_from,
         i.valid_to,
         @now,
-        dbo.fn_infinity()
+        btd.fn_infinity()
     FROM
         inserted i
     WHERE
@@ -200,9 +210,9 @@ GO
 -- Employee Update Trigger
 -- ============================================================
 CREATE OR ALTER TRIGGER 
-	dbo.tr_employee_update
+	btd.tr_employee_update
 ON 
-	dbo.employee
+	btd.employee
 INSTEAD OF UPDATE
 AS
 BEGIN
@@ -239,11 +249,11 @@ BEGIN
 	AND 
 		i.valid_from < d.valid_to
     AND 
-		d.tran_to = dbo.fn_infinity()
+		d.tran_to = btd.fn_infinity()
 
     -- Backfill record
     INSERT INTO 
-		dbo.employee 
+		btd.employee 
 	(
 	    emp_id, 
 		dept_id,
@@ -268,7 +278,7 @@ BEGIN
         d.valid_from,
         i.valid_from,
         @now,
-        dbo.fn_infinity()
+        btd.fn_infinity()
     FROM 
 		deleted d
     JOIN 
@@ -282,7 +292,7 @@ BEGIN
 
     -- Close old version
     UPDATE 
-		dbo.employee
+		btd.employee
     SET 
 		tran_to = @now
     WHERE
@@ -290,7 +300,7 @@ BEGIN
 
     -- Insert new version
     INSERT INTO 
-		dbo.employee 
+		btd.employee 
 	(
 	    emp_id, 
 		dept_id,
@@ -315,7 +325,7 @@ BEGIN
         i.valid_from,
         i.valid_to,
         @now,
-        dbo.fn_infinity()
+        btd.fn_infinity()
     FROM
         inserted i
     WHERE
@@ -327,7 +337,7 @@ GO
 -- Department Getter Procedure
 -- ============================================================
 CREATE OR ALTER PROCEDURE 
-	dbo.get_department
+	btd.get_department
     @dept_id    INT,
     @tran_date  DATETIME2(7) = NULL,
     @valid_date DATETIME2(7) = NULL
@@ -341,7 +351,7 @@ BEGIN
         @valid_date AS valid_date,
         d.*
     FROM 
-		dbo.department d
+		btd.department d
     WHERE 
 		d.dept_id = @dept_id
     AND 
@@ -359,28 +369,29 @@ GO
 -- Reset Data Procedure
 -- ============================================================
 CREATE OR ALTER PROCEDURE 
-	dbo.reset_data
+	btd.reset_data
+WITH EXECUTE AS 'dbo'  -- too ensure the caller has permission to reseed the identity
 AS 
 BEGIN
     SET NOCOUNT ON;
 
-    DELETE FROM dbo.employee;
-    DELETE FROM dbo.department;
-    DELETE FROM dbo.department_master;
+    DELETE FROM btd.employee;
+    DELETE FROM btd.department;
+    DELETE FROM btd.department_master;
 
-    DBCC CHECKIDENT ('dbo.department', RESEED, 0);
-    DBCC CHECKIDENT ('dbo.employee', RESEED, 0);
+    DBCC CHECKIDENT ('btd.department', RESEED, 0);
+    DBCC CHECKIDENT ('btd.employee', RESEED, 0);
 
     -- Seed department master
     INSERT INTO 
-		dbo.department_master (dept_id)
+		btd.department_master (dept_id)
     VALUES 
 		(10),
 		(20);
 
     -- Seed department history
     INSERT INTO 
-		dbo.department
+		btd.department
     (
 		dept_id, 
 		dept_name, 
@@ -391,16 +402,16 @@ BEGIN
 		tran_to
 	)
     VALUES
-		(10, 'Sales', NULL, '2020-01-01', dbo.fn_infinity(), '2019-12-01', '2020-12-01'),
-		(10, 'Sales', NULL, '2020-01-01', '2021-01-01', '2020-12-01', dbo.fn_infinity()),
-		(10, 'Sales & Marketing', NULL, '2021-01-01', dbo.fn_infinity(), '2020-12-01', '2021-12-01'),
-		(10, 'Sales & Marketing', NULL, '2021-01-01', '2022-01-01', '2021-12-01', dbo.fn_infinity()),
-		(10, 'Sales & BizDev', NULL, '2022-01-01', dbo.fn_infinity(), '2021-12-01', dbo.fn_infinity()),
-		(20, 'Finance', NULL, '2019-01-01', dbo.fn_infinity(), '2019-01-01', dbo.fn_infinity());
+		(10, 'Sales', NULL, '2020-01-01', btd.fn_infinity(), '2019-12-01', '2020-12-01'),
+		(10, 'Sales', NULL, '2020-01-01', '2021-01-01', '2020-12-01', btd.fn_infinity()),
+		(10, 'Sales & Marketing', NULL, '2021-01-01', btd.fn_infinity(), '2020-12-01', '2021-12-01'),
+		(10, 'Sales & Marketing', NULL, '2021-01-01', '2022-01-01', '2021-12-01', btd.fn_infinity()),
+		(10, 'Sales & BizDev', NULL, '2022-01-01', btd.fn_infinity(), '2021-12-01', btd.fn_infinity()),
+		(20, 'Finance', NULL, '2019-01-01', btd.fn_infinity(), '2019-01-01', btd.fn_infinity());
 
     -- Seed employee history
     INSERT INTO 
-		dbo.employee
+		btd.employee
     (
 		emp_id, 
 		dept_id, 
@@ -414,19 +425,20 @@ BEGIN
 		tran_to
 	)
     VALUES
-    (100, 10, 'Alice', 'Smith', 'Sales Rep', '2017-01-01', '2020-01-01', dbo.fn_infinity(), '2019-12-01', '2021-02-01'),
-    (100, 10, 'Alice', 'Smith', 'Sales Rep', '2017-01-01', '2020-01-01', '2021-01-01', '2021-02-01', dbo.fn_infinity()),
-    (100, 10, 'Alice', 'Smith-Jones', 'Sales Rep', '2017-01-01', '2021-01-01', dbo.fn_infinity(), '2021-02-01', dbo.fn_infinity()),
-    (101, 20, 'Bob', 'Jones', 'Accountant', '2018-01-01', '2019-03-01', dbo.fn_infinity(), '2019-12-01', dbo.fn_infinity());
+    (100, 10, 'Alice', 'Smith', 'Sales Rep', '2017-01-01', '2020-01-01', btd.fn_infinity(), '2019-12-01', '2021-02-01'),
+    (100, 10, 'Alice', 'Smith', 'Sales Rep', '2017-01-01', '2020-01-01', '2021-01-01', '2021-02-01', btd.fn_infinity()),
+    (100, 10, 'Alice', 'Smith-Jones', 'Sales Rep', '2017-01-01', '2021-01-01', btd.fn_infinity(), '2021-02-01', btd.fn_infinity()),
+    (101, 20, 'Bob', 'Jones', 'Accountant', '2018-01-01', '2019-03-01', btd.fn_infinity(), '2019-12-01', btd.fn_infinity());
+
 END;
 GO
 
 -- Seed data
-EXEC dbo.reset_data;
+EXEC btd.reset_data;
 GO
 
 -- Extended functionality 
-CREATE OR ALTER FUNCTION dbo.fn_as_of_employee
+CREATE OR ALTER FUNCTION btd.fn_as_of_employee
 (
     @valid_date DATETIME2(7),
     @tran_date  DATETIME2(7)
@@ -436,7 +448,7 @@ AS
 RETURN
 (
     SELECT *
-    FROM dbo.employee
+    FROM btd.employee
     WHERE @valid_date >= valid_from
       AND @valid_date < valid_to
       AND @tran_date >= tran_from
@@ -444,7 +456,7 @@ RETURN
 );
 GO
 
-CREATE OR ALTER FUNCTION dbo.fn_as_of_department
+CREATE OR ALTER FUNCTION btd.fn_as_of_department
 (
     @valid_date DATETIME2(7),
     @tran_date  DATETIME2(7)
@@ -454,7 +466,7 @@ AS
 RETURN
 (
     SELECT *
-    FROM dbo.department
+    FROM btd.department
     WHERE @valid_date >= valid_from
       AND @valid_date < valid_to
       AND @tran_date >= tran_from
